@@ -1,65 +1,63 @@
+
 (function(){
 "use strict";
-function parseCSV(text){
-  const rows=[];let row=[],cell="",q=false;
-  text=text.replace(/^\uFEFF/,"");
-  for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];
-    if(q){if(c=='"'&&n=='"'){cell+='"';i++;}else if(c=='"')q=false;else cell+=c;}
-    else if(c=='"')q=true;
-    else if(c==","){row.push(cell);cell="";}
-    else if(c=="\n"||c=="\r"){if(c=="\r"&&n=="\n")i++;row.push(cell);cell="";if(row.some(v=>v.trim()!==""))rows.push(row);row=[];}
-    else cell+=c;}
-  row.push(cell);if(row.some(v=>v.trim()!==""))rows.push(row);
-  if(!rows.length)return[];
-  const head=rows[0].map(h=>h.trim().toLowerCase());
-  return rows.slice(1).map(r=>{const o={};head.forEach((h,i)=>o[h]=(r[i]||"").trim());return o;})
-    .filter(p=>p.title);
-}
+let TODOS=[],catAtiva="todas";
+const $=s=>document.querySelector(s);
+function parseCSV(text){const rows=[];let row=[],cell="",q=false;text=text.replace(/^\uFEFF/,"");
+for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];
+if(q){if(c=='"'&&n=='"'){cell+='"';i++;}else if(c=='"')q=false;else cell+=c;}
+else if(c=='"')q=true;else if(c==","){row.push(cell);cell="";}
+else if(c=="\n"||c=="\r"){if(c=="\r"&&n=="\n")i++;row.push(cell);cell="";if(row.some(v=>v.trim()!==""))rows.push(row);row=[];}
+else cell+=c;}
+row.push(cell);if(row.some(v=>v.trim()!==""))rows.push(row);
+if(!rows.length)return[];const head=rows[0].map(h=>h.trim().toLowerCase());
+return rows.slice(1).map(r=>{const o={};head.forEach((h,i)=>o[h]=(r[i]||"").trim());return o;}).filter(p=>p.title);}
 function safeUrl(u){try{const x=new URL(u,location.origin);return["http:","https:"].includes(x.protocol)?x.href:"";}catch(e){return"";}}
-function preco(p){
-  const v=(p.price||p.preco||"").trim();
-  if(!v||/PREENCHER/i.test(v))return"Preço: a definir";
-  const m=v.match(/([\d.,]+)\s*([A-Z]{3})?/i);
-  if(m){const n=parseFloat(m[1].replace(/\.(?=\d{3})/g,"").replace(",","."));
-    if(!isNaN(n))return n.toLocaleString("pt-BR",{style:"currency",currency:(m[2]||"BRL").toUpperCase()});}
-  return v;
-}
-function render(lista,el){
-  el.textContent="";
-  lista.forEach(p=>{
-    const card=document.createElement("div");card.className="card";
-    const imgUrl=safeUrl(p.image_link||p.imagem||p.image||"");
-    if(imgUrl){const img=document.createElement("img");img.src=imgUrl;img.alt=p.title;img.loading="lazy";card.appendChild(img);}
-    const h=document.createElement("h3");h.textContent=p.title;card.appendChild(h);
-    if(p.description||p.descricao){const d=document.createElement("p");d.textContent=p.description||p.descricao;card.appendChild(d);}
-    const pr=document.createElement("p");const b=document.createElement("strong");b.textContent=preco(p);pr.appendChild(b);
-    const av=(p.availability||"").toLowerCase();
-    if(av&&av!=="in stock")pr.appendChild(document.createTextNode(av==="out of stock"?" · Esgotado":" · "+p.availability));
-    card.appendChild(pr);
-    const link=safeUrl(p.link||p.url||"");
-    if(link){const a=document.createElement("a");a.className="btn";a.href=link;a.textContent="Ver produto";card.appendChild(a);}
-    el.appendChild(card);
-  });
-}
-async function buscar(url){
-  const r=await fetch(url,{cache:"no-store"});
-  if(!r.ok)throw new Error("HTTP "+r.status);
-  const lista=parseCSV(await r.text());
-  if(!lista.length)throw new Error("CSV vazio/sem coluna title");
-  return lista;
-}
-async function iniciar(){
-  const els=document.querySelectorAll("[data-produtos]");
-  if(!els.length)return;
-  const cfg=window.MWMS_CONFIG||{};
-  const override=new URLSearchParams(location.search).get("csv");
-  const fontes=[override,cfg.produtosCsvUrl,cfg.produtosCsvFallback||"/catalogo-pinterest.csv"].filter(Boolean);
-  let lista=null,fonte="";
-  for(const f of fontes){try{lista=await buscar(f);fonte=f;break;}
-    catch(e){console.warn("[produtos] falha em",f,e.message);}}
-  if(!lista){console.warn("[produtos] nenhuma fonte carregou; mantendo cards estáticos");return;}
-  els.forEach(el=>render(lista,el));
-  console.info("[produtos]",lista.length,"produtos de",fonte);
-}
+function preco(p){const v=(p.price||p.preco||"").trim();if(!v||/PREENCHER/i.test(v))return"Preço a definir";
+const m=v.match(/([\d.,]+)\s*([A-Z]{3})?/i);if(m){const n=parseFloat(m[1].replace(/\.(?=\d{3})/g,"").replace(",","."));
+if(!isNaN(n))return n.toLocaleString("pt-BR",{style:"currency",currency:(m[2]||"BRL").toUpperCase()});}return v;}
+function categoria(p){return (p.product_type||p.categoria||"Papelaria").split(">").pop().trim();}
+function imagens(p){const lista=[p.image_link||p.imagem||p.image,p.additional_image_link].filter(Boolean)
+.flatMap(s=>s.split(/[;|]/)).map(s=>safeUrl(s.trim())).filter(Boolean);return[...new Set(lista)];}
+function filtrar(){const termo=($("#busca").value||"").toLowerCase();
+return TODOS.filter(p=>(catAtiva==="todas"||categoria(p)===catAtiva)&&
+(!termo||(p.title+" "+categoria(p)+" "+(p.keywords||"")).toLowerCase().includes(termo)));}
+function render(){const grid=$("#grid");grid.textContent="";const lista=filtrar();
+$("#contador").textContent=lista.length+" produto(s)";
+lista.forEach(p=>{const card=document.createElement("article");card.className="card";
+const imgs=imagens(p);if(imgs[0]){const img=document.createElement("img");img.src=imgs[0];img.alt=p.title;img.loading="lazy";card.appendChild(img);}
+const info=document.createElement("div");info.className="info";
+const cat=document.createElement("span");cat.className="cat";cat.textContent=categoria(p);info.appendChild(cat);
+const h=document.createElement("h3");h.textContent=p.title;info.appendChild(h);
+const pr=document.createElement("div");pr.className="preco";pr.textContent=preco(p);info.appendChild(pr);
+card.appendChild(info);
+const b=document.createElement("span");b.className="btn btn-card";b.textContent="Ver detalhes";card.appendChild(b);
+card.onclick=()=>abrir(p);grid.appendChild(card);});}
+function abrir(p){const imgs=imagens(p);$("#d-titulo").textContent=p.title;
+$("#d-preco").textContent=preco(p);$("#d-desc").textContent=p.description||p.descricao||"";
+$("#d-meta").textContent=[categoria(p),p.brand,p.availability==="in stock"?"Em estoque":p.availability].filter(Boolean).join(" · ");
+const main=$("#d-img");main.src=imgs[0]||"";main.alt=p.title;
+const mini=$("#d-mini");mini.textContent="";
+imgs.forEach((u,i)=>{const m=document.createElement("img");m.src=u;m.alt=p.title;if(!i)m.className="ativa";
+m.onclick=()=>{main.src=u;mini.querySelectorAll("img").forEach(x=>x.classList.remove("ativa"));m.classList.add("ativa");};mini.appendChild(m);});
+const link=safeUrl(p.link||p.url||"");const btn=$("#d-comprar");
+btn.href=link||"#";btn.style.display=link?"inline-block":"none";
+btn.textContent=p.tipo&&p.tipo.includes("afiliado")?"Comprar na Shopee":"Comprar";
+$("#overlay").classList.add("aberto");document.body.style.overflow="hidden";
+history.replaceState(null,"","#"+encodeURIComponent(p.id||p.title));}
+function fechar(){$("#overlay").classList.remove("aberto");document.body.style.overflow="";history.replaceState(null,"",location.pathname);}
+async function buscar(url){const r=await fetch(url,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
+const l=parseCSV(await r.text());if(!l.length)throw new Error("vazio");return l;}
+async function iniciar(){const cfg=window.MWMS_CONFIG||{};
+const fontes=[new URLSearchParams(location.search).get("csv"),cfg.produtosCsvUrl,cfg.produtosCsvFallback||"/produtos-achadinhos.csv"].filter(Boolean);
+for(const f of fontes){try{TODOS=await buscar(f);break;}catch(e){console.warn(f,e);}}
+const cats=["todas",...new Set(TODOS.map(categoria))];
+const chips=$("#chips");cats.forEach(c=>{const b=document.createElement("button");b.className="chip"+(c==="todas"?" ativo":"");
+b.textContent=c==="todas"?"Todas":c;b.onclick=()=>{catAtiva=c;chips.querySelectorAll(".chip").forEach(x=>x.classList.remove("ativo"));b.classList.add("ativo");render();};chips.appendChild(b);});
+$("#busca").addEventListener("input",render);render();
+$("#fechar").onclick=fechar;$("#overlay").addEventListener("click",e=>{if(e.target.id==="overlay")fechar();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")fechar();});
+const id=decodeURIComponent(location.hash.slice(1));
+if(id){const p=TODOS.find(x=>(x.id||x.title)===id);if(p)abrir(p);}}
 document.addEventListener("DOMContentLoaded",iniciar);
 })();
