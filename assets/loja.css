@@ -50,3 +50,8 @@ main h2{font-family:Fraunces,serif;font-size:30px;color:var(--roxo);margin:8px 0
 .aviso{font-size:13px;color:#6b5578;background:#fff3cd;padding:12px 16px;border-radius:14px;margin-top:26px}
 footer{background:var(--roxo);color:#fff;padding:28px 5vw;margin-top:36px}
 footer a{color:#ffd7ea}
+
+.share{display:flex;flex-wrap:wrap;gap:7px;margin:4px 16px 14px}
+.detalhe .share{margin:16px 0}
+.share-btn{border:2px solid #eadcf2;background:#fff;color:var(--roxo);border-radius:999px;padding:8px 13px;font-weight:800;cursor:pointer;font-size:13px}
+.share-btn:hover{border-color:var(--rosa);transform:translateY(-1px)}
