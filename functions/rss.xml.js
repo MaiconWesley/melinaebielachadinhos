@@ -43,11 +43,14 @@ export async function onRequest() {
       const afiliado = /afiliado/i.test(p.tipo || "") || /shopee\.com\.br/i.test(p.link) ? " Link de afiliado." : "";
       const desc = corta(p.description || p.title, 480) + preco + afiliado;
       const pub = new Date(BASE + p._pos * 3600e3).toUTCString();
+      // Pin aponta pro detalhe no site (botão Comprar leva ao afiliado/WhatsApp),
+      // não direto pra Shopee: domínio reivindicado e clique rastreável na vitrine.
+      const detalhe = SITE + "/?produto=" + encodeURIComponent(p.id || p.title);
       return [
         "    <item>",
         "      <title>" + xml(titulo) + "</title>",
-        "      <link>" + xml(p.link) + "</link>",
-        "      <guid isPermaLink=\"false\">" + xml(p.id || p.link) + "</guid>",
+        "      <link>" + xml(detalhe) + "</link>",
+        "      <guid isPermaLink=\"false\">" + xml(p.id || detalhe) + "</guid>",
         "      <pubDate>" + pub + "</pubDate>",
         "      <description>" + cdata('<img src="' + p.image_link + '" alt="' + titulo.replace(/"/g, "") + '" /><p>' + desc + "</p>") + "</description>",
         '      <media:content url="' + xml(p.image_link) + '" medium="image" type="' + tipoImg(p.image_link) + '" />',

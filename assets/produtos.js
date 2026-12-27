@@ -52,11 +52,11 @@ if(afiliado){btn.href=link||"#";btn.style.display=link?"inline-block":"none";
 btn.textContent="Comprar na Shopee";btn.rel="sponsored nofollow noopener";}
 else{const num=((window.MWMS_CONFIG||{}).whatsapp||"5515933009235").replace(/\D/g,"");
 const pr=preco(p);const msg="Olá! Quero comprar: "+p.title+(pr&&pr!=="Preço a definir"?" ("+pr+")":"")+
-". Vi no site: "+location.origin+"/#"+encodeURIComponent(p.id||p.title);
+". Vi no site: "+location.origin+"/?produto="+encodeURIComponent(p.id||p.title);
 btn.href="https://wa.me/"+num+"?text="+encodeURIComponent(msg);
 btn.style.display="inline-block";btn.textContent="Comprar pelo WhatsApp";btn.rel="noopener";}
 $("#overlay").classList.add("aberto");document.body.style.overflow="hidden";
-history.replaceState(null,"","#"+encodeURIComponent(p.id||p.title));}
+history.replaceState(null,"","/?produto="+encodeURIComponent(p.id||p.title));}
 function fechar(){$("#overlay").classList.remove("aberto");document.body.style.overflow="";history.replaceState(null,"",location.pathname);}
 async function buscar(url){const sep=url.includes("?")?"&":"?";
 const r=await fetch(url+sep+"_="+Date.now(),{cache:"no-store",headers:{"Cache-Control":"no-cache"}});
@@ -99,7 +99,7 @@ render();};chips.appendChild(b);});
 $("#busca").addEventListener("input",render);render();
 $("#fechar").onclick=fechar;$("#overlay").addEventListener("click",e=>{if(e.target.id==="overlay")fechar();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")fechar();});
-const id=decodeURIComponent(location.hash.slice(1));
+const id=new URLSearchParams(location.search).get("produto")||decodeURIComponent(location.hash.slice(1));
 if(id){const p=TODOS.find(x=>(x.id||x.title)===id);if(p)abrir(p);}}
 document.addEventListener("DOMContentLoaded",iniciar);
 })();
