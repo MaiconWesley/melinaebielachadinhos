@@ -43,8 +43,14 @@ const mini=$("#d-mini");mini.textContent="";
 imgs.forEach((u,i)=>{const m=document.createElement("img");m.src=u;m.alt=p.title;if(!i)m.className="ativa";
 m.onclick=()=>{main.src=u;mini.querySelectorAll("img").forEach(x=>x.classList.remove("ativa"));m.classList.add("ativa");};mini.appendChild(m);});
 const link=safeUrl(p.link||p.url||"");const btn=$("#d-comprar");
-btn.href=link||"#";btn.style.display=link?"inline-block":"none";
-btn.textContent=p.tipo&&p.tipo.includes("afiliado")?"Comprar na Shopee":"Comprar";
+const afiliado=(p.tipo&&p.tipo.includes("afiliado"))||/shopee\.com\.br/.test(link);
+if(afiliado){btn.href=link||"#";btn.style.display=link?"inline-block":"none";
+btn.textContent="Comprar na Shopee";btn.rel="sponsored nofollow noopener";}
+else{const num=((window.MWMS_CONFIG||{}).whatsapp||"5515933009235").replace(/\D/g,"");
+const pr=preco(p);const msg="Olá! Quero comprar: "+p.title+(pr&&pr!=="Preço a definir"?" ("+pr+")":"")+
+". Vi no site: "+location.origin+"/#"+encodeURIComponent(p.id||p.title);
+btn.href="https://wa.me/"+num+"?text="+encodeURIComponent(msg);
+btn.style.display="inline-block";btn.textContent="Comprar pelo WhatsApp";btn.rel="noopener";}
 $("#overlay").classList.add("aberto");document.body.style.overflow="hidden";
 history.replaceState(null,"","#"+encodeURIComponent(p.id||p.title));}
 function fechar(){$("#overlay").classList.remove("aberto");document.body.style.overflow="";history.replaceState(null,"",location.pathname);}
