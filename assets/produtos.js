@@ -65,10 +65,16 @@ const l=parseCSV(await r.text());if(!l.length)throw new Error("vazio");return l;
 async function iniciar(){const cfg=window.MWMS_CONFIG||{};
 // Só o CSV do Drive (via proxy /produtos.csv). Sem fallback do Git:
 // se falhar, tenta de novo em vez de mostrar lista velha.
-const fonte=new URLSearchParams(location.search).get("csv")||cfg.produtosCsvUrl||"/produtos.csv";
-for(let tentativa=0;tentativa<3&&!TODOS.length;tentativa++){
+// Fonte principal: CSV do Drive via proxy. Direto do Drive e CSV local
+// são só emergência, para a loja nunca ficar vazia.
+const fontes=[new URLSearchParams(location.search).get("csv"),
+cfg.produtosCsvUrl||"/produtos.csv",
+"https://drive.usercontent.google.com/download?id=16xW6FxmOxgdeF9oW-LEPXMOTzZXebAgi&export=download",
+"/produtos-achadinhos.csv"].filter(Boolean);
+for(const fonte of fontes){if(TODOS.length)break;
+for(let tentativa=0;tentativa<2&&!TODOS.length;tentativa++){
 try{TODOS=await buscar(fonte);}catch(e){console.warn(fonte,e);
-if(tentativa<2)await new Promise(r=>setTimeout(r,800*(tentativa+1)));}}
+await new Promise(r=>setTimeout(r,500));}}}
 if(!TODOS.length)$("#contador").textContent="Não consegui carregar os produtos agora. Recarregue a página.";
 const cats=["todas",...new Set(TODOS.map(categoria))];
 const chips=$("#chips");cats.forEach(c=>{const b=document.createElement("button");b.className="chip"+(c==="todas"?" ativo":"");
