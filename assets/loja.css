@@ -130,3 +130,17 @@ img{max-width:100%}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--rosa);outline-offset:2px}
 .btn-card{border:0;cursor:pointer;font:inherit}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}.card:hover,.chip:hover{transform:none}}
+
+/* Cards uniformes desktop */
+@media(min-width:561px){
+ .grid{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;align-items:stretch}
+ .card{height:100%;width:100%}
+ .card>img,.card img{height:auto;aspect-ratio:1/1;flex:0 0 auto}
+ .card .info{flex:1 1 auto}
+ .card .cat{height:22px;display:inline-flex;align-items:center}
+ .card h3{height:41px;min-height:41px;max-height:41px}
+ .card .preco{height:28px;line-height:28px}
+ .btn-card{height:46px;display:flex;align-items:center;justify-content:center;flex:0 0 46px}
+}
+@media(min-width:900px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:1200px){.grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
