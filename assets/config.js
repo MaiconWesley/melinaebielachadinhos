@@ -1,8 +1,7 @@
-// CSV no Google Drive (compartilhado por link, somente leitura).
-// Para atualizar produtos: substitua o conteúdo do mesmo arquivo no Drive
-// (mantém o ID/URL) ou troque a URL abaixo. Fallback local se o Drive falhar.
+// Produtos vêm do CSV do Google Drive, lido pelo proxy same-origin
+// /produtos.csv (Cloudflare Pages Function) sempre sem cache.
+// NÃO há fallback para CSV do Git: atualizar o Drive atualiza o site.
 window.MWMS_CONFIG = {
-  produtosCsvUrl: "https://drive.usercontent.google.com/download?id=16xW6FxmOxgdeF9oW-LEPXMOTzZXebAgi&export=download",
-  produtosCsvFallback: "/produtos-achadinhos.csv",
+  produtosCsvUrl: "/produtos.csv",
   whatsapp: "5515933009235"
 };

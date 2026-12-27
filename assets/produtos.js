@@ -58,11 +58,18 @@ btn.style.display="inline-block";btn.textContent="Comprar pelo WhatsApp";btn.rel
 $("#overlay").classList.add("aberto");document.body.style.overflow="hidden";
 history.replaceState(null,"","#"+encodeURIComponent(p.id||p.title));}
 function fechar(){$("#overlay").classList.remove("aberto");document.body.style.overflow="";history.replaceState(null,"",location.pathname);}
-async function buscar(url){const r=await fetch(url,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
+async function buscar(url){const sep=url.includes("?")?"&":"?";
+const r=await fetch(url+sep+"_="+Date.now(),{cache:"no-store",headers:{"Cache-Control":"no-cache"}});
+if(!r.ok)throw new Error(r.status);
 const l=parseCSV(await r.text());if(!l.length)throw new Error("vazio");return l;}
 async function iniciar(){const cfg=window.MWMS_CONFIG||{};
-const fontes=[new URLSearchParams(location.search).get("csv"),cfg.produtosCsvUrl,cfg.produtosCsvFallback||"/produtos-achadinhos.csv"].filter(Boolean);
-for(const f of fontes){try{TODOS=await buscar(f);break;}catch(e){console.warn(f,e);}}
+// Só o CSV do Drive (via proxy /produtos.csv). Sem fallback do Git:
+// se falhar, tenta de novo em vez de mostrar lista velha.
+const fonte=new URLSearchParams(location.search).get("csv")||cfg.produtosCsvUrl||"/produtos.csv";
+for(let tentativa=0;tentativa<3&&!TODOS.length;tentativa++){
+try{TODOS=await buscar(fonte);}catch(e){console.warn(fonte,e);
+if(tentativa<2)await new Promise(r=>setTimeout(r,800*(tentativa+1)));}}
+if(!TODOS.length)$("#contador").textContent="Não consegui carregar os produtos agora. Recarregue a página.";
 const cats=["todas",...new Set(TODOS.map(categoria))];
 const chips=$("#chips");cats.forEach(c=>{const b=document.createElement("button");b.className="chip"+(c==="todas"?" ativo":"");
 b.textContent=c==="todas"?"Todas":c;b.onclick=()=>{catAtiva=c;chips.querySelectorAll(".chip").forEach(x=>x.classList.remove("ativo"));b.classList.add("ativo");render();};chips.appendChild(b);});
