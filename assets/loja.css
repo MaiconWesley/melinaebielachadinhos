@@ -16,6 +16,9 @@ main h2{font-family:Fraunces,serif;font-size:30px;color:var(--roxo);margin:8px 0
 .chip{border:2px solid #eadcf2;background:#fff;color:var(--roxo);border-radius:999px;padding:9px 18px;cursor:pointer;font-weight:800;text-transform:capitalize;transition:.15s}
 .chip:hover{transform:translateY(-1px);border-color:var(--rosa)}
 .chip.ativo{background:linear-gradient(120deg,var(--roxo2),var(--rosa));color:#fff;border-color:transparent}
+.chip{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.chip-num{background:#ffe3f0;color:#c2185b;font-size:11px;font-weight:800;line-height:1;padding:3px 7px;border-radius:999px}
+.chip.ativo .chip-num{background:#ffffff38;color:#fff}
 #contador{color:#8a7396;font-weight:600}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:20px}
 @media(max-width:560px){.grid{grid-template-columns:repeat(2,1fr);gap:12px}}
@@ -48,3 +51,73 @@ footer a{color:#ffd7ea}
 
 
 .subtitulo{color:#6b5578;margin:0 0 14px;font-size:15px}
+
+/* ===== Mobile pequeno (320–560px) ===== */
+html,body{overflow-x:clip}
+img{max-width:100%}
+.card,.card .info,.detalhe .cols>*{min-width:0}
+.card .cat{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .preco{white-space:nowrap}
+.barra input{min-width:0;width:100%}
+@media(hover:none){.card:hover{transform:none;box-shadow:0 8px 28px #5b1a6e14}.chip:hover{transform:none}}
+@media(max-width:560px){
+  header{flex-wrap:nowrap;padding:10px 14px;gap:8px}
+  .logo{font-size:19px;line-height:1.15;min-width:0}
+  nav{flex:0 0 auto}
+  nav a{margin-right:0;font-size:14px;padding:8px 4px}
+  main{padding:16px 12px 8px}
+  main h2{font-size:23px;line-height:1.2}
+  .subtitulo{font-size:14px;margin-bottom:10px}
+  .barra{margin:12px 0 4px}
+  .barra input{padding:12px 16px;min-height:48px}
+  .chips{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;scroll-snap-type:x proximity;margin:10px -12px;padding:2px 12px 6px}
+  .chip{scroll-snap-align:start}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:0 0 auto;padding:8px 14px;font-size:13px;min-height:40px}
+  #contador{font-size:13px;margin:6px 0 10px}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .card{border-radius:16px}
+  .card .info{padding:10px 10px 4px;gap:6px}
+  .card .cat{font-size:9px;padding:3px 7px;letter-spacing:.03em}
+  .card h3{font-size:13px;min-height:35px}
+  .card .preco{font-size:17px}
+  .btn-card{margin:8px 10px 10px;padding:10px 6px;font-size:14px;white-space:nowrap}
+  .aviso{font-size:12px;padding:10px 12px;margin-top:18px}
+  footer{padding:22px 14px calc(22px + env(safe-area-inset-bottom));font-size:14px}
+  .overlay{padding:10px;align-items:flex-start}
+  .detalhe{padding:16px;border-radius:20px;max-height:calc(100dvh - 20px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .detalhe .cols{gap:16px}
+  .detalhe .principal{border-radius:14px}
+  .miniaturas img{width:56px;height:56px}
+  .detalhe h2{font-size:22px;margin-right:42px}
+  #d-meta{font-size:13px}
+  .detalhe .preco{font-size:26px;margin:10px 0}
+  #d-desc{font-size:15px;line-height:1.55;overflow-wrap:break-word}
+  .detalhe .btn{display:block;width:100%;padding:14px 16px;position:sticky;bottom:0}
+  .fechar{top:10px;right:10px;width:38px;height:38px}
+}
+@media(max-width:390px){
+  .logo{font-size:17px}
+  main h2{font-size:21px}
+  .grid{gap:9px}
+  .card h3{font-size:12.5px}
+  .card .preco{font-size:16px}
+  .btn-card{font-size:13px}
+}
+@media(max-width:340px){
+  header{padding:9px 10px}
+  .logo{font-size:15.5px}
+  nav a{font-size:13px}
+  main{padding:14px 10px 8px}
+  .chips{margin-left:-10px;margin-right:-10px;padding-left:10px;padding-right:10px}
+  .grid{gap:8px}
+  .card .info{padding:9px 8px 4px}
+  .card .cat{font-size:8.5px;padding:3px 6px}
+  .card h3{font-size:12px;min-height:33px}
+  .card .preco{font-size:15px}
+  .btn-card{margin:7px 8px 8px;padding:9px 4px;font-size:12.5px}
+  .overlay{padding:8px}
+  .detalhe{padding:14px;max-height:calc(100dvh - 16px)}
+  .detalhe h2{font-size:20px}
+  .detalhe .preco{font-size:24px}
+}

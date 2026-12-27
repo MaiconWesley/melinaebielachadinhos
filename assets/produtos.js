@@ -76,9 +76,26 @@ for(let tentativa=0;tentativa<2&&!TODOS.length;tentativa++){
 try{TODOS=await buscar(fonte);}catch(e){console.warn(fonte,e);
 await new Promise(r=>setTimeout(r,500));}}}
 if(!TODOS.length)$("#contador").textContent="Não consegui carregar os produtos agora. Recarregue a página.";
-const cats=["todas",...new Set(TODOS.map(categoria))];
-const chips=$("#chips");cats.forEach(c=>{const b=document.createElement("button");b.className="chip"+(c==="todas"?" ativo":"");
-b.textContent=c==="todas"?"Todas":c;b.onclick=()=>{catAtiva=c;chips.querySelectorAll(".chip").forEach(x=>x.classList.remove("ativo"));b.classList.add("ativo");render();};chips.appendChild(b);});
+// Chips: "Todas" primeiro, depois categorias da maior para a menor
+// quantidade (empate: ordem alfabética), com a contagem no rótulo.
+const contagem=new Map();
+TODOS.forEach(p=>{const c=categoria(p);contagem.set(c,(contagem.get(c)||0)+1);});
+const catsOrdenadas=[...contagem.entries()]
+.sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"pt-BR"));
+const cats=[["todas",TODOS.length],...catsOrdenadas];
+const chips=$("#chips");
+cats.forEach(([c,n])=>{const b=document.createElement("button");b.type="button";
+b.className="chip"+(c==="todas"?" ativo":"");b.dataset.categoria=c;
+b.setAttribute("aria-pressed",c==="todas"?"true":"false");
+const rotulo=document.createElement("span");rotulo.textContent=c==="todas"?"Todas":c;
+const num=document.createElement("span");num.className="chip-num";num.textContent=n;
+b.append(rotulo,num);
+b.onclick=()=>{catAtiva=c;
+chips.querySelectorAll(".chip").forEach(x=>{x.classList.remove("ativo");x.setAttribute("aria-pressed","false");});
+b.classList.add("ativo");b.setAttribute("aria-pressed","true");
+// No mobile a lista rola na horizontal: traz o chip ativo para a vista.
+b.scrollIntoView({behavior:"smooth",block:"nearest",inline:"center"});
+render();};chips.appendChild(b);});
 $("#busca").addEventListener("input",render);render();
 $("#fechar").onclick=fechar;$("#overlay").addEventListener("click",e=>{if(e.target.id==="overlay")fechar();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")fechar();});
