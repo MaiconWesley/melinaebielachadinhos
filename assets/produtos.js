@@ -16,7 +16,11 @@ function safeUrl(u){try{const x=new URL(u,location.origin);return["http:","https
 function preco(p){const v=(p.price||p.preco||"").trim();if(!v||/PREENCHER/i.test(v))return"Preço a definir";
 const m=v.match(/([\d.,]+)\s*([A-Z]{3})?/i);if(m){const n=parseFloat(m[1].replace(/\.(?=\d{3})/g,"").replace(",","."));
 if(!isNaN(n))return n.toLocaleString("pt-BR",{style:"currency",currency:(m[2]||"BRL").toUpperCase()});}return v;}
-function categoria(p){return (p.product_type||p.categoria||"Papelaria").split(">").pop().trim();}
+function ehAfiliado(p){return (p.tipo&&p.tipo.includes("afiliado"))||/shopee\.com\.br/.test(p.link||p.url||"");}
+function categoria(p){const sub=(p.product_type||p.categoria||"").split(">").pop().trim();
+if(ehAfiliado(p))return "Achadinhos · "+(sub?sub.charAt(0).toUpperCase()+sub.slice(1):"Papelaria Personalizada");
+return "Adesivos próprios";}
+function rotuloTipo(p){return ehAfiliado(p)?"Achadinho de afiliado · Papelaria Personalizada":"Adesivo próprio";}
 function imagens(p){const lista=[p.image_link||p.imagem||p.image,p.additional_image_link].filter(Boolean)
 .flatMap(s=>s.split(/[;|]/)).map(s=>safeUrl(s.trim())).filter(Boolean);return[...new Set(lista)];}
 
@@ -25,7 +29,7 @@ function filtrar(){const termo=($("#busca").value||"").toLowerCase();
 return TODOS.filter(p=>(catAtiva==="todas"||categoria(p)===catAtiva)&&
 (!termo||(p.title+" "+categoria(p)+" "+(p.keywords||"")).toLowerCase().includes(termo)));}
 function render(){const grid=$("#grid");grid.textContent="";const lista=filtrar();
-$("#contador").textContent=lista.length+" produto(s)";
+$("#contador").textContent=lista.length+" item(ns) — achadinhos de afiliado e adesivos próprios";
 lista.forEach(p=>{const card=document.createElement("article");card.className="card";
 const imgs=imagens(p);if(imgs[0]){const img=document.createElement("img");img.src=imgs[0];img.alt=p.title;img.loading="lazy";card.appendChild(img);}
 const info=document.createElement("div");info.className="info";
@@ -43,7 +47,7 @@ const mini=$("#d-mini");mini.textContent="";
 imgs.forEach((u,i)=>{const m=document.createElement("img");m.src=u;m.alt=p.title;if(!i)m.className="ativa";
 m.onclick=()=>{main.src=u;mini.querySelectorAll("img").forEach(x=>x.classList.remove("ativa"));m.classList.add("ativa");};mini.appendChild(m);});
 const link=safeUrl(p.link||p.url||"");const btn=$("#d-comprar");
-const afiliado=(p.tipo&&p.tipo.includes("afiliado"))||/shopee\.com\.br/.test(link);
+const afiliado=ehAfiliado(p);
 if(afiliado){btn.href=link||"#";btn.style.display=link?"inline-block":"none";
 btn.textContent="Comprar na Shopee";btn.rel="sponsored nofollow noopener";}
 else{const num=((window.MWMS_CONFIG||{}).whatsapp||"5515933009235").replace(/\D/g,"");

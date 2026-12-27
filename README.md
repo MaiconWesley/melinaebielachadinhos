@@ -1,6 +1,6 @@
-# Loja MWMS Personalizados — melinaebielachadinhos.mwms.com.br (Cloudflare Pages)
+# Melina & Biel Achadinhos — Papelaria Personalizada — melinaebielachadinhos.mwms.com.br (Cloudflare Pages)
 
-Site estático de adesivos/etiquetas escolares personalizados **impressos** (produtos próprios).
+Vitrine de **achadinhos de afiliado da Shopee** (papelaria personalizada, não são produtos próprios) e, separados, **adesivos próprios** impressos.
 Não usar este catálogo para produtos de afiliado Shopee: as Diretrizes para Comerciantes do
 Pinterest proíbem catálogo de varejo para afiliados. Afiliado segue em Pins comuns / CSV bulk.
 
