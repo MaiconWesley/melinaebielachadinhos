@@ -1,7 +1,8 @@
 
 (function(){
 "use strict";
-let TODOS=[],catAtiva="todas";
+let TODOS=[],catAtiva="todas",listaAtual=[],exibidos=0,ultimoFoco=null;
+const LOTE=24;
 const $=s=>document.querySelector(s);
 function parseCSV(text){const rows=[];let row=[],cell="",q=false;text=text.replace(/^\uFEFF/,"");
 for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];
@@ -28,17 +29,46 @@ function imagens(p){const lista=[p.image_link||p.imagem||p.image,p.additional_im
 function filtrar(){const termo=($("#busca").value||"").toLowerCase();
 return TODOS.filter(p=>(catAtiva==="todas"||categoria(p)===catAtiva)&&
 (!termo||(p.title+" "+categoria(p)+" "+(p.keywords||"")).toLowerCase().includes(termo)));}
-function render(){const grid=$("#grid");grid.textContent="";const lista=filtrar();
-$("#contador").textContent=lista.length+" item(ns) — achadinhos de afiliado e adesivos próprios";
-lista.forEach(p=>{const card=document.createElement("article");card.className="card";
-const imgs=imagens(p);if(imgs[0]){const img=document.createElement("img");img.src=imgs[0];img.alt=p.title;img.loading="lazy";card.appendChild(img);}
+function criarCard(p,indice){
+const card=document.createElement("article");card.className="card";
+const imgs=imagens(p);
+if(imgs[0]){const img=document.createElement("img");img.src=imgs[0];img.alt=p.title;
+img.width=600;img.height=600;img.decoding="async";
+img.loading=indice<4?"eager":"lazy";if(indice<4)img.fetchPriority="high";
+card.appendChild(img);}
 const info=document.createElement("div");info.className="info";
 const cat=document.createElement("span");cat.className="cat";cat.textContent=categoria(p);info.appendChild(cat);
 const h=document.createElement("h3");h.textContent=p.title;info.appendChild(h);
 const pr=document.createElement("div");pr.className="preco";pr.textContent=preco(p);info.appendChild(pr);
 card.appendChild(info);
-const b=document.createElement("span");b.className="btn btn-card";b.textContent="Ver detalhes";card.appendChild(b);
-card.onclick=()=>abrir(p);grid.appendChild(card);});}
+const b=document.createElement("button");b.type="button";b.className="btn btn-card";
+b.textContent="Ver detalhes";b.setAttribute("aria-label","Ver detalhes de "+p.title);
+b.addEventListener("click",e=>{e.stopPropagation();ultimoFoco=b;abrir(p);});
+card.appendChild(b);
+card.addEventListener("click",()=>{ultimoFoco=b;abrir(p);});
+return card;}
+function atualizarStatus(){
+const total=listaAtual.length,restam=total-exibidos;
+$("#contador").textContent=total?
+"Mostrando "+exibidos+" de "+total+" item(ns) — achadinhos de afiliado e adesivos próprios":
+"Nenhum produto encontrado para essa busca.";
+const wrap=$("#ver-mais-wrap"),btn=$("#ver-mais");
+if(wrap)wrap.hidden=restam<=0;
+if(btn&&restam>0)btn.textContent="Ver mais produtos ("+Math.min(LOTE,restam)+" de "+restam+" restantes)";}
+function carregarMais(moverFoco){
+if(exibidos>=listaAtual.length){atualizarStatus();return;}
+const grid=$("#grid"),frag=document.createDocumentFragment();
+const lote=listaAtual.slice(exibidos,exibidos+LOTE);
+let primeiroBotao=null;
+lote.forEach((p,i)=>{const card=criarCard(p,exibidos+i);
+if(!primeiroBotao)primeiroBotao=card.querySelector("button");
+frag.appendChild(card);});
+grid.appendChild(frag);exibidos+=lote.length;atualizarStatus();
+if(moverFoco&&primeiroBotao)primeiroBotao.focus({preventScroll:true});}
+function render(){
+listaAtual=filtrar();exibidos=0;$("#grid").textContent="";
+if(!listaAtual.length){atualizarStatus();return;}
+carregarMais(false);}
 function abrir(p){const imgs=imagens(p);$("#d-titulo").textContent=p.title;
 $("#d-preco").textContent=preco(p);$("#d-desc").textContent=p.description||p.descricao||"";
 $("#d-meta").textContent=[categoria(p),p.brand,p.availability==="in stock"?"Em estoque":p.availability].filter(Boolean).join(" · ");
@@ -56,8 +86,8 @@ const pr=preco(p);const msg="Olá! Quero comprar: "+p.title+(pr&&pr!=="Preço a 
 btn.href="https://wa.me/"+num+"?text="+encodeURIComponent(msg);
 btn.style.display="inline-block";btn.textContent="Comprar pelo WhatsApp";btn.rel="noopener";}
 $("#overlay").classList.add("aberto");document.body.style.overflow="hidden";
-history.replaceState(null,"","/?produto="+encodeURIComponent(p.id||p.title));}
-function fechar(){$("#overlay").classList.remove("aberto");document.body.style.overflow="";history.replaceState(null,"",location.pathname);}
+history.replaceState(null,"","/?produto="+encodeURIComponent(p.id||p.title));$("#fechar").focus({preventScroll:true});}
+function fechar(){$("#overlay").classList.remove("aberto");document.body.style.overflow="";history.replaceState(null,"",location.pathname);if(ultimoFoco)ultimoFoco.focus({preventScroll:true});}
 async function buscar(url){const sep=url.includes("?")?"&":"?";
 const r=await fetch(url+sep+"_="+Date.now(),{cache:"no-store",headers:{"Cache-Control":"no-cache"}});
 if(!r.ok)throw new Error(r.status);
@@ -96,7 +126,17 @@ b.classList.add("ativo");b.setAttribute("aria-pressed","true");
 // No mobile a lista rola na horizontal: traz o chip ativo para a vista.
 b.scrollIntoView({behavior:"smooth",block:"nearest",inline:"center"});
 render();};chips.appendChild(b);});
-$("#busca").addEventListener("input",render);render();
+let buscaTimer;$("#busca").addEventListener("input",()=>{clearTimeout(buscaTimer);buscaTimer=setTimeout(render,150);});
+const btnMais=$("#ver-mais");if(btnMais)btnMais.addEventListener("click",()=>carregarMais(true));
+// Rolagem gradual automática, exceto economia de dados/movimento reduzido:
+// nesses casos só o botão "Ver mais" carrega o próximo lote.
+const semAuto=(navigator.connection&&navigator.connection.saveData)||
+matchMedia("(prefers-reduced-motion: reduce)").matches;
+const sentinela=$("#sentinela");
+if(sentinela&&!semAuto&&"IntersectionObserver" in window){
+new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))carregarMais(false);},
+{rootMargin:"600px 0px"}).observe(sentinela);}
+render();
 $("#fechar").onclick=fechar;$("#overlay").addEventListener("click",e=>{if(e.target.id==="overlay")fechar();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")fechar();});
 const id=new URLSearchParams(location.search).get("produto")||decodeURIComponent(location.hash.slice(1));
