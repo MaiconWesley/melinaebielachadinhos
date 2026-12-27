@@ -23,10 +23,9 @@ function parseCSV(text) {
 const esc = v => /[",\n]/.test(v || "") ? '"' + String(v).replace(/"/g, '""') + '"' : (v || "");
 
 export async function onRequest() {
+  try {
   const r = await fetch(DRIVE_CSV + "&_=" + Date.now(), {
-    cache: "no-store",
     headers: { "Cache-Control": "no-cache" },
-    cf: { cacheTtl: 0, cacheEverything: false },
   });
   if (!r.ok) return new Response("erro Drive " + r.status, { status: 502, headers: { "Cache-Control": "no-store" } });
   const produtos = parseCSV(await r.text()).filter(p =>
@@ -47,4 +46,7 @@ export async function onRequest() {
       "X-Fonte-Produtos": "google-drive",
     },
   });
+  } catch (e) {
+    return new Response("erro proxy Drive: " + (e && e.message), { status: 502, headers: { "Cache-Control": "no-store" } });
+  }
 }

@@ -4,11 +4,10 @@
 const DRIVE_CSV = "https://drive.usercontent.google.com/download?id=16xW6FxmOxgdeF9oW-LEPXMOTzZXebAgi&export=download";
 
 export async function onRequest() {
+  try {
   const url = DRIVE_CSV + "&_=" + Date.now();
   const r = await fetch(url, {
-    cache: "no-store",
     headers: { "Cache-Control": "no-cache" },
-    cf: { cacheTtl: 0, cacheEverything: false },
   });
   if (!r.ok) {
     return new Response("erro ao ler CSV do Drive: " + r.status, {
@@ -25,4 +24,7 @@ export async function onRequest() {
       "X-Fonte-Produtos": "google-drive",
     },
   });
+  } catch (e) {
+    return new Response("erro proxy Drive: " + (e && e.message), { status: 502, headers: { "Cache-Control": "no-store" } });
+  }
 }
