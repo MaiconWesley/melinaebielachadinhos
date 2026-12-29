@@ -260,7 +260,9 @@ async function precoNaLoja(link, debugOut, titulo) {
       } catch (e) { if (debugOut) (debugOut.ml_api = debugOut.ml_api || []).push({ erro: String(e?.message || e) }); }
     }
     if (debugOut && (debugOut.lojas = debugOut.lojas || []).length < 3)
-      debugOut.lojas.push({ link, final: r.url, status: r.status, preco_meta: preco, precos_texto: precosTexto.slice(0, 10), og_image: meta(html, "og:image") });
+      const trechos = [...html.matchAll(/(?:price|preco|preço|R\$|amount)/gi)].slice(0, 6)
+        .map((m) => html.slice(Math.max(0, m.index - 60), m.index + 120).replace(/\s+/g, " "));
+      debugOut.lojas.push({ link, final: r.url, status: r.status, preco_meta: preco, precos_texto: precosTexto.slice(0, 10), og_image: meta(html, "og:image"), html_bytes: html.length, trechos });
     return { preco, imagem: meta(html, "og:image") || (typeof imagemShopee !== "undefined" ? imagemShopee : "") };
   } catch (e) {
     if (debugOut && (debugOut.lojas = debugOut.lojas || []).length < 3) debugOut.lojas.push({ link, erro: String(e?.message || e) });
