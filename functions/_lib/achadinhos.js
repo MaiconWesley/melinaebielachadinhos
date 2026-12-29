@@ -205,6 +205,38 @@ function extrairLojaHtml(html, base, tituloPadrao, imagemPadrao, fonte) {
   return null;
 }
 
+async function precoNaLoja(link, debugOut) {
+  try {
+    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 9000);
+    const r = await fetch(link, { headers: { "User-Agent": UA, Accept: "text/html,*/*", "Accept-Language": "pt-BR" },
+      signal: ctrl.signal, cf: { cacheTtl: 3600, cacheEverything: true } });
+    clearTimeout(t);
+    const html = await r.text();
+    let preco = precoBR(meta(html, "product:price:amount") || meta(html, "og:price:amount") || meta(html, "twitter:data1"));
+    if (!preco) {
+      for (const m of html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+        try { for (const o of objetosJson(JSON.parse(decode(m[1]).trim()))) {
+          const oferta = Array.isArray(o.offers) ? o.offers[0] : o.offers;
+          preco = precoBR(oferta?.price ?? oferta?.lowPrice ?? o.price);
+          if (preco) break;
+        } } catch {}
+        if (preco) break;
+      }
+    }
+    if (!preco) {
+      const m = html.match(/"(?:price|preco|salePrice|currentPrice)"\s*:\s*"?([\d]+(?:[.,]\d{1,2})?)/i);
+      preco = precoBR(m?.[1]);
+    }
+    const precosTexto = precosNoTexto(texto(html));
+    if (debugOut && (debugOut.lojas = debugOut.lojas || []).length < 3)
+      debugOut.lojas.push({ link, final: r.url, status: r.status, preco_meta: preco, precos_texto: precosTexto.slice(0, 10), og_image: meta(html, "og:image") });
+    return { preco, imagem: meta(html, "og:image") };
+  } catch (e) {
+    if (debugOut && (debugOut.lojas = debugOut.lojas || []).length < 3) debugOut.lojas.push({ link, erro: String(e?.message || e) });
+    return { preco: 0, imagem: "" };
+  }
+}
+
 async function detalheMomento(cand, debugOut) {
   const html = await buscar(cand.url);
   if (debugOut && (debugOut.detalhes = debugOut.detalhes || []).length < 3) {
@@ -226,8 +258,10 @@ async function detalheMomento(cand, debugOut) {
     if (cupom && !achado.cupom) achado.cupom = cupom.toUpperCase();
     return achado;
   }
-  // Sem link de loja no detalhe: nao entrega (Pega Oferta so aceita loja oficial)
-  return null;
+  const linkLoja = [...html.matchAll(/<a\b[^>]*href=["']([^"']+)["']/gi)].map((m) => abs(m[1], cand.url)).find((u) => u && lojaDoLink(u));
+  if (!linkLoja) return null; // Pega Oferta so aceita loja oficial
+  const { preco, imagem } = await precoNaLoja(linkLoja, debugOut);
+  return normalizar({ titulo: tituloPagina || cand.titulo, link: linkLoja, imagem: imagem || imagemPagina, preco, cupom }, "achadinhos-do-momento");
 }
 
 async function momentoViaWpRest(debugOut) {
