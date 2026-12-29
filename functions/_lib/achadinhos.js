@@ -205,8 +205,15 @@ function extrairLojaHtml(html, base, tituloPadrao, imagemPadrao, fonte) {
   return null;
 }
 
-async function detalheMomento(cand) {
+async function detalheMomento(cand, debugOut) {
   const html = await buscar(cand.url);
+  if (debugOut && (debugOut.detalhes = debugOut.detalhes || []).length < 3) {
+    debugOut.detalhes.push({ url: cand.url, titulo_card: cand.titulo, preco_card: cand.preco || 0, imagem_card: cand.imagem || "",
+      precos_pagina: precosNoTexto(texto(html)).slice(0, 8),
+      links_externos: [...new Set([...html.matchAll(/<a\b[^>]*href=["']([^"']+)["']/gi)].map((m) => abs(m[1], cand.url))
+        .filter((u) => u && new URL(u).hostname !== new URL(cand.url).hostname))].slice(0, 12),
+      og_title: meta(html, "og:title"), og_image: meta(html, "og:image") });
+  }
   const { produtos } = candidatosHtml(html, cand.url, "achadinhos-do-momento");
   const tituloPagina = meta(html, "og:title") || texto((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || "");
   const imagemPagina = meta(html, "og:image") || cand.imagem;
@@ -225,7 +232,14 @@ async function detalheMomento(cand) {
 
 async function momentoViaWpRest(debugOut) {
   const base = FONTES["achadinhos-do-momento"].origem;
-  const bruto = JSON.parse(await buscar(base + "wp-json/wp/v2/achadinho?per_page=100&_embed=1", "application/json"));
+  let restBase = "achadinho";
+  try {
+    const tipos = JSON.parse(await buscar(base + "wp-json/wp/v2/types", "application/json"));
+    const achado = Object.values(tipos).find((t) => /achad/i.test((t.slug || "") + " " + (t.name || "") + " " + (t.rest_base || "")));
+    if (debugOut) debugOut.wp_tipos = Object.values(tipos).map((t) => t.slug + "->" + t.rest_base);
+    if (achado?.rest_base) restBase = achado.rest_base;
+  } catch (e) { if (debugOut) debugOut.wp_tipos_erro = String(e?.message || e); }
+  const bruto = JSON.parse(await buscar(base + "wp-json/wp/v2/" + restBase + "?per_page=100&_embed=1", "application/json"));
   if (!Array.isArray(bruto)) throw new Error("WP REST sem lista");
   const produtos = [];
   for (const item of bruto) {
@@ -264,7 +278,7 @@ async function achadinhosDoMomento(limite, debugOut) {
   const unicos = [...new Map(internos.filter((i) => !lojaDoLink(i.url)).map((i) => [i.url, i])).values()];
   const faltam = unicos.slice(0, Math.max(0, Math.min(30, limite - lista.length + 10)));
   for (let i = 0; i < faltam.length && lista.length < limite; i += 5) {
-    const lote = await Promise.allSettled(faltam.slice(i, i + 5).map(detalheMomento));
+    const lote = await Promise.allSettled(faltam.slice(i, i + 5).map((c) => detalheMomento(c, debugOut)));
     for (const r of lote) if (r.status === "fulfilled" && r.value) lista.push(r.value);
     lista = dedupe(lista);
   }
