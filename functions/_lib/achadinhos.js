@@ -205,7 +205,7 @@ function extrairLojaHtml(html, base, tituloPadrao, imagemPadrao, fonte) {
   return null;
 }
 
-async function precoNaLoja(link, debugOut) {
+async function precoNaLoja(link, debugOut, titulo) {
   try {
     const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 9000);
     const r = await fetch(link, { headers: { "User-Agent": UA, Accept: "text/html,*/*", "Accept-Language": "pt-BR" },
@@ -228,9 +228,40 @@ async function precoNaLoja(link, debugOut) {
       preco = precoBR(m?.[1]);
     }
     const precosTexto = precosNoTexto(texto(html));
+    // Shopee: ids no link final -> API publica do item (preco em centavos x1000)
+    const shopee = r.url.match(/-i\.(\d+)\.(\d+)/);
+    if (!preco && shopee) {
+      try {
+        const api = await fetch("https://shopee.com.br/api/v4/item/get?itemid=" + shopee[2] + "&shopid=" + shopee[1],
+          { headers: { "User-Agent": UA, Accept: "application/json", Referer: r.url }, cf: { cacheTtl: 3600, cacheEverything: true } });
+        const dados = await api.json().catch(() => null);
+        const item = dados?.data || dados?.item || {};
+        const bruto = item.price ?? item.price_min ?? item.models?.[0]?.price;
+        if (bruto) preco = bruto / 100000;
+        if (debugOut) (debugOut.shopee_api = debugOut.shopee_api || []).push({ status: api.status, preco: preco || 0, chaves: Object.keys(item).slice(0, 15) });
+        if (!meta(html, "og:image") && item.image) var imagemShopee = "https://down-br.img.susercontent.com/file/" + item.image;
+      } catch (e) { if (debugOut) (debugOut.shopee_api = debugOut.shopee_api || []).push({ erro: String(e?.message || e) }); }
+    }
+    // Mercado Livre: busca publica por titulo, casa pelo permalink/titulo parecido
+    if (!preco && /mercadolivre|meli\.la/i.test(link) && titulo) {
+      try {
+        const api = await fetch("https://api.mercadolibre.com/sites/MLB/search?limit=5&q=" + encodeURIComponent(titulo),
+          { headers: { Accept: "application/json" }, cf: { cacheTtl: 3600, cacheEverything: true } });
+        const dados = await api.json().catch(() => null);
+        const norm = (t) => texto(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/\W+/).filter((w) => w.length > 2);
+        const alvo = new Set(norm(titulo));
+        let melhor = null, melhorScore = 0;
+        for (const res of dados?.results || []) {
+          const score = norm(res.title).filter((w) => alvo.has(w)).length / Math.max(1, alvo.size);
+          if (score > melhorScore) { melhorScore = score; melhor = res; }
+        }
+        if (debugOut) (debugOut.ml_api = debugOut.ml_api || []).push({ status: api.status, resultados: dados?.results?.length || 0, melhor: melhor?.title || "", score: melhorScore, preco: melhor?.price || 0 });
+        if (melhor && melhorScore >= 0.5) preco = melhor.price;
+      } catch (e) { if (debugOut) (debugOut.ml_api = debugOut.ml_api || []).push({ erro: String(e?.message || e) }); }
+    }
     if (debugOut && (debugOut.lojas = debugOut.lojas || []).length < 3)
       debugOut.lojas.push({ link, final: r.url, status: r.status, preco_meta: preco, precos_texto: precosTexto.slice(0, 10), og_image: meta(html, "og:image") });
-    return { preco, imagem: meta(html, "og:image") };
+    return { preco, imagem: meta(html, "og:image") || (typeof imagemShopee !== "undefined" ? imagemShopee : "") };
   } catch (e) {
     if (debugOut && (debugOut.lojas = debugOut.lojas || []).length < 3) debugOut.lojas.push({ link, erro: String(e?.message || e) });
     return { preco: 0, imagem: "" };
@@ -260,7 +291,7 @@ async function detalheMomento(cand, debugOut) {
   }
   const linkLoja = [...html.matchAll(/<a\b[^>]*href=["']([^"']+)["']/gi)].map((m) => abs(m[1], cand.url)).find((u) => u && lojaDoLink(u));
   if (!linkLoja) return null; // Pega Oferta so aceita loja oficial
-  const { preco, imagem } = await precoNaLoja(linkLoja, debugOut);
+  const { preco, imagem } = await precoNaLoja(linkLoja, debugOut, tituloPagina || cand.titulo);
   return normalizar({ titulo: tituloPagina || cand.titulo, link: linkLoja, imagem: imagem || imagemPagina, preco, cupom }, "achadinhos-do-momento");
 }
 
