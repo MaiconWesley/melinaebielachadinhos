@@ -187,6 +187,24 @@ function candidatosHtml(html, base, fonte) {
   return { produtos, internos, debug };
 }
 
+function extrairLojaHtml(html, base, tituloPadrao, imagemPadrao, fonte) {
+  const precosPagina = precosNoTexto(texto(html));
+  for (const m of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)) {
+    const href = abs(attr(m[1], "href"), base);
+    if (!href || !lojaDoLink(href)) continue;
+    const imgTag = (m[2].match(/<img\b[^>]*>/i) || [])[0] || "";
+    const precos = precosNoTexto(texto(m[2]));
+    const usados = precos.length ? precos : precosPagina;
+    const titulo = (tituloPadrao && tituloPadrao.length >= 8 && !GENERICO.test(tituloPadrao)) ? tituloPadrao
+      : (attr(imgTag, "alt") || attr(m[1], "aria-label") || texto(m[2]));
+    const prod = normalizar({ titulo, link: href, imagem: imagemPadrao || attr(imgTag, "src"),
+      preco: usados.length ? Math.min(...usados) : 0,
+      preco_antigo: usados.length > 1 ? Math.max(...usados) : 0 }, fonte);
+    if (prod) return prod;
+  }
+  return null;
+}
+
 async function detalheMomento(cand) {
   const html = await buscar(cand.url);
   const { produtos } = candidatosHtml(html, cand.url, "achadinhos-do-momento");
@@ -194,7 +212,7 @@ async function detalheMomento(cand) {
   const imagemPagina = meta(html, "og:image") || cand.imagem;
   const precos = precosNoTexto(texto(html));
   const cupom = (texto(html).match(/cupom[:\s]+([A-Z0-9_-]{3,24})/i) || [])[1] || "";
-  const achado = produtos.find((p) => lojaDoLink(p.link)) || produtos[0];
+  const achado = produtos.find((p) => lojaDoLink(p.link)) || extrairLojaHtml(html, cand.url, cand.titulo || tituloPagina, imagemPagina, "achadinhos-do-momento") || produtos[0];
   if (achado) {
     if (!achado.imagem) achado.imagem = abs(imagemPagina, cand.url);
     if (GENERICO.test(achado.titulo) || achado.titulo.length < 8) achado.titulo = texto(cand.titulo || tituloPagina).slice(0, 180);
@@ -205,7 +223,34 @@ async function detalheMomento(cand) {
   return null;
 }
 
+async function momentoViaWpRest(debugOut) {
+  const base = FONTES["achadinhos-do-momento"].origem;
+  const bruto = JSON.parse(await buscar(base + "wp-json/wp/v2/achadinho?per_page=100&_embed=1", "application/json"));
+  if (!Array.isArray(bruto)) throw new Error("WP REST sem lista");
+  const produtos = [];
+  for (const item of bruto) {
+    const titulo = texto(item.title?.rendered || "");
+    const imagem = item._embedded?.["wp:featuredmedia"]?.[0]?.source_url || "";
+    const html = [item.content?.rendered || "", item.excerpt?.rendered || "",
+      JSON.stringify(item.acf || {}), JSON.stringify(item.meta || {})].join("\n");
+    let prod = extrairLojaHtml(html, base, titulo, imagem, "achadinhos-do-momento");
+    if (!prod) {
+      const { produtos: cand } = candidatosHtml(html, base, "achadinhos-do-momento");
+      prod = cand.find((p) => lojaDoLink(p.link));
+      if (prod && titulo) prod.titulo = titulo.slice(0, 180);
+      if (prod && imagem && !prod.imagem) prod.imagem = imagem;
+    }
+    if (prod) { prod.id = "achadinhos-do-momento:wp:" + item.id; prod.publicado_em = item.date_gmt ? item.date_gmt + "Z" : prod.publicado_em; produtos.push(prod); }
+  }
+  if (debugOut) Object.assign(debugOut, { wp_rest_itens: bruto.length, wp_rest_produtos: produtos.length });
+  return dedupe(produtos);
+}
+
 async function achadinhosDoMomento(limite, debugOut) {
+  try {
+    const viaWp = await momentoViaWpRest(debugOut);
+    if (viaWp.length) return viaWp;
+  } catch (e) { if (debugOut) debugOut.wp_rest_erro = String(e?.message || e); }
   const base = FONTES["achadinhos-do-momento"].origem;
   const html = await buscar(base);
   const { produtos, internos, debug } = candidatosHtml(html, base, "achadinhos-do-momento");
@@ -216,7 +261,8 @@ async function achadinhosDoMomento(limite, debugOut) {
   });
   let lista = dedupe(produtos);
   // Completa com paginas de detalhe internas ate o limite pedido
-  const faltam = internos.filter((i) => !lojaDoLink(i.url)).slice(0, Math.max(0, Math.min(30, limite - lista.length + 10)));
+  const unicos = [...new Map(internos.filter((i) => !lojaDoLink(i.url)).map((i) => [i.url, i])).values()];
+  const faltam = unicos.slice(0, Math.max(0, Math.min(30, limite - lista.length + 10)));
   for (let i = 0; i < faltam.length && lista.length < limite; i += 5) {
     const lote = await Promise.allSettled(faltam.slice(i, i + 5).map(detalheMomento));
     for (const r of lote) if (r.status === "fulfilled" && r.value) lista.push(r.value);
