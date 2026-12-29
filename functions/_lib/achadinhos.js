@@ -214,6 +214,12 @@ async function precoNaLoja(link, debugOut, titulo) {
     const html = await r.text();
     let preco = precoBR(meta(html, "product:price:amount") || meta(html, "og:price:amount") || meta(html, "twitter:data1"));
     if (!preco) {
+      const metas = [meta(html, "og:title"), meta(html, "og:description"), meta(html, "description"),
+        texto((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || "")].join(" ");
+      const precosMeta = precosNoTexto(metas);
+      if (precosMeta.length) preco = precosMeta[0];
+    }
+    if (!preco) {
       for (const m of html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
         try { for (const o of objetosJson(JSON.parse(decode(m[1]).trim()))) {
           const oferta = Array.isArray(o.offers) ? o.offers[0] : o.offers;
@@ -262,7 +268,7 @@ async function precoNaLoja(link, debugOut, titulo) {
     if (debugOut && (debugOut.lojas = debugOut.lojas || []).length < 3) {
       const trechos = [...html.matchAll(/(?:price|preco|preço|R\$|amount)/gi)].slice(0, 6)
         .map((m) => html.slice(Math.max(0, m.index - 60), m.index + 120).replace(/\s+/g, " "));
-      debugOut.lojas.push({ link, final: r.url, status: r.status, preco_meta: preco, precos_texto: precosTexto.slice(0, 10), og_image: meta(html, "og:image"), html_bytes: html.length, trechos });
+      debugOut.lojas.push({ link, final: r.url.split("?")[0], status: r.status, preco_meta: preco, precos_texto: precosTexto.slice(0, 10), og_image: meta(html, "og:image"), html_bytes: html.length, trechos });
     }
     return { preco, imagem: meta(html, "og:image") || (typeof imagemShopee !== "undefined" ? imagemShopee : "") };
   } catch (e) {
@@ -292,10 +298,15 @@ async function detalheMomento(cand, debugOut) {
     if (cupom && !achado.cupom) achado.cupom = cupom.toUpperCase();
     return achado;
   }
-  const linkLoja = [...html.matchAll(/<a\b[^>]*href=["']([^"']+)["']/gi)].map((m) => abs(m[1], cand.url)).find((u) => u && lojaDoLink(u));
-  if (!linkLoja) return null; // Pega Oferta so aceita loja oficial
-  const { preco, imagem } = await precoNaLoja(linkLoja, debugOut, tituloPagina || cand.titulo);
-  return normalizar({ titulo: tituloPagina || cand.titulo, link: linkLoja, imagem: imagem || imagemPagina, preco, cupom }, "achadinhos-do-momento");
+  const antesWhats = html.split(/chat\.whatsapp\.com/i)[0];
+  const linksLoja = [...new Set([...antesWhats.matchAll(/<a\b[^>]*href=["']([^"']+)["']/gi)]
+    .map((m) => abs(m[1], cand.url)).filter((u) => u && lojaDoLink(u)))].slice(0, 3);
+  if (!linksLoja.length) return null; // Pega Oferta so aceita loja oficial
+  for (const linkLoja of linksLoja) {
+    const { preco, imagem } = await precoNaLoja(linkLoja, debugOut, tituloPagina || cand.titulo);
+    if (preco > 0) return normalizar({ titulo: tituloPagina || cand.titulo, link: linkLoja, imagem: imagem || imagemPagina, preco, cupom }, "achadinhos-do-momento");
+  }
+  return null;
 }
 
 async function momentoViaWpRest(debugOut) {
@@ -329,10 +340,6 @@ async function momentoViaWpRest(debugOut) {
 }
 
 async function achadinhosDoMomento(limite, debugOut) {
-  try {
-    const viaWp = await momentoViaWpRest(debugOut);
-    if (viaWp.length) return viaWp;
-  } catch (e) { if (debugOut) debugOut.wp_rest_erro = String(e?.message || e); }
   const base = FONTES["achadinhos-do-momento"].origem;
   const html = await buscar(base);
   const { produtos, internos, debug } = candidatosHtml(html, base, "achadinhos-do-momento");
@@ -344,7 +351,7 @@ async function achadinhosDoMomento(limite, debugOut) {
   let lista = dedupe(produtos);
   // Completa com paginas de detalhe internas ate o limite pedido
   const unicos = [...new Map(internos.filter((i) => !lojaDoLink(i.url)).map((i) => [i.url, i])).values()];
-  const faltam = unicos.slice(0, Math.max(0, Math.min(30, limite - lista.length + 10)));
+  const faltam = unicos.slice(0, Math.max(0, Math.min(15, limite - lista.length + 5)));
   for (let i = 0; i < faltam.length && lista.length < limite; i += 5) {
     const lote = await Promise.allSettled(faltam.slice(i, i + 5).map((c) => detalheMomento(c, debugOut)));
     for (const r of lote) if (r.status === "fulfilled" && r.value) lista.push(r.value);
