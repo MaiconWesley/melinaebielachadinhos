@@ -1,3 +1,4 @@
 User-agent: *
 Allow: /
+Disallow: /editar.html
 Sitemap: https://melinaebielachadinhos.mwms.com.br/sitemap.xml

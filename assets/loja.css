@@ -146,3 +146,81 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 }
 @media(min-width:800px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(min-width:1100px){.grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+
+/* ===== Editor visual: banner, botão social, modal e 3 estilos ===== */
+.btn{background:linear-gradient(120deg,var(--btn,var(--rosa)),var(--laranja))}
+.editar-vitrine{border:2px solid #eadcf2;background:#fff;color:var(--roxo);border-radius:999px;
+ padding:8px 16px;font:inherit;font-weight:800;font-size:14px;text-decoration:none;white-space:nowrap}
+.editar-vitrine:hover{border-color:var(--rosa)}
+.banner-vitrine{position:relative;border-radius:24px;overflow:hidden;margin:4px 0 22px;
+ background:linear-gradient(120deg,var(--roxo),var(--rosa));color:#fff;min-height:150px;
+ display:flex;align-items:center;box-shadow:0 14px 36px #5b1a6e2b}
+.banner-vitrine[hidden]{display:none}
+.banner-vitrine>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.banner-vitrine.com-imagem{min-height:clamp(190px,34vw,340px)}
+.banner-vitrine.com-imagem::after{content:"";position:absolute;inset:0;
+ background:linear-gradient(90deg,#00000073,#00000014 65%)}
+.banner-texto{position:relative;z-index:1;padding:30px clamp(20px,5vw,52px);max-width:720px}
+.banner-titulo{font-family:Fraunces,serif;font-size:clamp(26px,4.5vw,44px);font-weight:900;line-height:1.08;margin:0}
+.banner-sub{font-size:clamp(14px,2vw,18px);line-height:1.45;margin:10px 0 0}
+.banner-btn{margin-top:16px}
+.banner-vitrine.clicavel{cursor:pointer}
+.social-fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:55;
+ width:60px;height:60px;border:0;border-radius:50%;cursor:pointer;
+ background:linear-gradient(135deg,var(--roxo),var(--rosa));
+ box-shadow:0 12px 30px #5b1a6e55;display:flex;align-items:center;justify-content:center}
+.social-fab svg{width:30px;height:30px}
+.social-fab:hover{transform:translateY(-2px)}
+.social-overlay{position:fixed;inset:0;z-index:70;background:#24142ecc;backdrop-filter:blur(6px);
+ display:none;align-items:center;justify-content:center;padding:18px}
+.social-overlay.aberto{display:flex}
+.social-modal{background:#fff;color:var(--texto);border-radius:26px;width:100%;max-width:430px;
+ max-height:calc(100dvh - 36px);overflow-y:auto;padding:28px 24px;position:relative;
+ box-shadow:0 30px 80px #0007}
+.social-modal h2{font-family:Fraunces,serif;color:var(--roxo);font-size:26px;margin:0 44px 4px 0}
+.social-sub{color:#6b5578;margin:0 0 18px;font-size:14px}
+.social-item{display:flex;align-items:center;gap:14px;padding:12px 14px;margin:8px 0;
+ border:2px solid #f0e2f6;border-radius:18px;text-decoration:none;color:var(--texto);
+ font-weight:800;font-size:16px;background:#fff}
+.social-item:hover{border-color:var(--rosa);transform:translateY(-1px)}
+.social-nome{flex:1;min-width:0;overflow-wrap:anywhere}
+.social-seta{color:var(--rosa);font-size:24px;line-height:1}
+.social-vazio{color:#6b5578;line-height:1.5}
+.rede-icone{flex:0 0 auto;width:46px;height:46px;border-radius:14px;display:flex;
+ align-items:center;justify-content:center;overflow:hidden;background:#f3e8f7}
+.rede-icone svg{width:27px;height:27px}
+.rede-icone.com-logo{background:#fff;border:1px solid #eadcf2}
+.rede-icone img{width:100%;height:100%;object-fit:contain}
+
+/* Estilo 2 — Vitrine grande: menos colunas, cards maiores */
+@media(min-width:561px){
+ body.estilo-grande .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+ body.estilo-grande .card{aspect-ratio:4/5;border-radius:26px}
+ body.estilo-grande .card h3{font-size:17px;height:44px;min-height:44px;max-height:44px}
+ body.estilo-grande .card .preco{font-size:24px;height:30px;line-height:30px}
+ body.estilo-grande .btn-card{height:46px;flex-basis:46px;font-size:16px;margin:10px 16px 16px}
+ body.estilo-grande .card .info{padding:14px 16px 0}
+}
+@media(min-width:1100px){body.estilo-grande .grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){
+ body.estilo-grande .grid{grid-template-columns:1fr;gap:16px}
+ body.estilo-grande .card h3{font-size:16px;min-height:42px}
+ body.estilo-grande .card .preco{font-size:22px}
+ .social-fab{width:56px;height:56px;right:14px}
+ .editar-vitrine{padding:7px 12px;font-size:13px}
+ .banner-texto{padding:24px 20px}
+}
+/* Estilo 3 — Minimalista (lista): card horizontal, foto à esquerda */
+body.estilo-lista .grid{grid-template-columns:1fr;gap:14px}
+@media(min-width:900px){body.estilo-lista .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+body.estilo-lista .card{flex-direction:row;align-items:stretch;aspect-ratio:auto;border-radius:18px}
+body.estilo-lista .card>img{flex:0 0 150px;width:150px;height:auto;min-height:150px;aspect-ratio:1/1}
+body.estilo-lista .card .info{flex:1;padding:16px 8px 16px 16px;justify-content:center}
+body.estilo-lista .card .cat{position:static;box-shadow:none}
+body.estilo-lista .card h3{height:auto;min-height:0;max-height:none;font-size:15px}
+body.estilo-lista .btn-card{align-self:center;flex:0 0 auto;height:42px;margin:0 16px 0 6px;padding:0 18px}
+@media(max-width:560px){
+ body.estilo-lista .card>img{flex-basis:104px;width:104px;min-height:104px}
+ body.estilo-lista .card .info{padding:12px 4px 12px 12px}
+ body.estilo-lista .btn-card{margin:0 10px 0 4px;padding:0 12px;font-size:13px}
+}

@@ -1,0 +1,123 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Editar vitrine — Melina &amp; Biel Achadinhos</title>
+<link rel="stylesheet" href="/assets/loja.css?v=13">
+<link rel="stylesheet" href="/assets/editor.css?v=1"></head><body>
+<header><span class="logo">Melina <em>&amp;</em> Biel Achadinhos</span><nav>
+<a href="/">← Voltar à vitrine</a></nav></header>
+
+<main class="editor">
+<h1>✏️ Editar vitrine</h1>
+<p class="subtitulo">Banner no topo, cores, estilo da vitrine e redes sociais do botão flutuante.
+A prévia ao lado mostra tudo ao vivo antes de salvar.</p>
+
+<section id="pin-caixa" class="cartao" hidden>
+  <h2 id="pin-titulo">🔒 Senha do editor</h2>
+  <p id="pin-texto" class="ajuda"></p>
+  <label>Senha (mínimo 4 caracteres)
+    <input id="pin" type="password" autocomplete="current-password" minlength="4"></label>
+  <label id="pin-confirma-wrap" hidden>Repita a senha
+    <input id="pin-confirma" type="password" autocomplete="new-password" minlength="4"></label>
+  <button type="button" class="btn" id="pin-ok">Entrar</button>
+  <p id="pin-erro" class="erro" role="alert"></p>
+  <p class="ajuda">A senha fica guardada só neste aparelho (com hash, nunca em texto puro)
+  e protege o painel aqui. Para a edição valer para <strong>todos os visitantes</strong>,
+  veja “Salvar para todo mundo” no fim da página.</p>
+</section>
+
+<div id="painel" hidden>
+<div class="editor-grade">
+<div class="editor-form">
+
+<section class="cartao">
+  <h2>🎨 Estilo da vitrine</h2>
+  <div class="estilos" id="estilos">
+    <label><input type="radio" name="estilo" value="classico">
+      <strong>1 · Clássico quadradinho</strong><span>Cards compactos e do mesmo tamanho (o atual).</span></label>
+    <label><input type="radio" name="estilo" value="grande">
+      <strong>2 · Vitrine grande</strong><span>Menos colunas, fotos e preços maiores.</span></label>
+    <label><input type="radio" name="estilo" value="lista">
+      <strong>3 · Minimalista (lista)</strong><span>Card horizontal: foto à esquerda, texto ao lado.</span></label>
+  </div>
+  <h3>Cores</h3>
+  <div class="cores">
+    <label>Principal <input type="color" id="cor-primaria"></label>
+    <label>Destaque <input type="color" id="cor-destaque"></label>
+    <label>Fundo da página <input type="color" id="cor-fundo"></label>
+    <label>Texto <input type="color" id="cor-texto"></label>
+    <label>Botões <input type="color" id="cor-botao"></label>
+  </div>
+</section>
+
+<section class="cartao">
+  <h2>🖼️ Banner do topo</h2>
+  <label class="linha"><input type="checkbox" id="banner-mostrar"> Mostrar banner</label>
+  <label>Título <input id="banner-titulo" maxlength="120" placeholder="Ex.: Volta às Aulas 2027 🎒"></label>
+  <label>Subtítulo <input id="banner-subtitulo" maxlength="240" placeholder="Ex.: Etiquetas personalizadas com nome"></label>
+  <label>Imagem do banner (link https://…)
+    <input id="banner-imagem" inputmode="url" placeholder="https://…/banner.jpg"></label>
+  <label>…ou enviar uma imagem do aparelho
+    <input id="banner-upload" type="file" accept="image/*"></label>
+  <p class="ajuda">A imagem enviada é reduzida automaticamente (máx. 1600px) para não pesar.
+  Sem imagem, o banner usa o degradê das cores escolhidas.</p>
+  <label>Link ao clicar (opcional) <input id="banner-link" inputmode="url" placeholder="https://…"></label>
+  <label>Texto do botão (opcional; sem texto, o banner inteiro vira clicável)
+    <input id="banner-botao" maxlength="40" placeholder="Ex.: Ver ofertas"></label>
+</section>
+
+<section class="cartao">
+  <h2>🔗 Redes sociais</h2>
+  <p class="ajuda">Aparecem no botão flutuante (canto inferior direito) → janela no centro da tela.
+  Só entra na vitrine quem tiver <strong>link preenchido</strong>. Logo é opcional:
+  sem logo, usa o ícone embutido da rede.</p>
+  <div id="redes"></div>
+  <div class="acoes">
+    <button type="button" class="btn btn-claro" id="rede-nova">＋ Adicionar outra rede</button>
+  </div>
+  <p class="ajuda">Atalhos:</p>
+  <div class="atalhos" id="atalhos"></div>
+</section>
+
+<section class="cartao">
+  <h2>💾 Salvar</h2>
+  <p id="fonte-atual" class="ajuda"></p>
+  <label>Senha do servidor (só se o salvamento compartilhado já estiver ligado no Cloudflare)
+    <input id="token-servidor" type="password" autocomplete="off" placeholder="Deixe vazio por enquanto"></label>
+  <div class="acoes">
+    <button type="button" class="btn" id="salvar">Salvar</button>
+    <button type="button" class="btn btn-claro" id="restaurar">Restaurar padrão</button>
+  </div>
+  <p id="salvar-msg" role="status" aria-live="polite"></p>
+  <h3>Backup / levar para outro aparelho</h3>
+  <div class="acoes">
+    <button type="button" class="btn btn-claro" id="exportar">⬇ Exportar configuração (JSON)</button>
+    <label class="btn btn-claro arquivo">⬆ Importar JSON
+      <input id="importar" type="file" accept="application/json,.json" hidden></label>
+  </div>
+  <h3>Salvar para todo mundo (visitantes)</h3>
+  <p class="ajuda">Hoje o <strong>Salvar</strong> guarda neste aparelho. Para valer para todos, um destes caminhos:</p>
+  <ol class="ajuda">
+    <li><strong>Mais fácil:</strong> exporte o JSON e mande para o Felipe publicar como padrão do site
+    (<code>assets/vitrine-config.json</code> no GitHub — republica sozinho).</li>
+    <li><strong>Definitivo (uma vez só, no painel Cloudflare):</strong> Workers &amp; Pages →
+    projeto <em>melinaebielachadinhos</em> → Settings → Bindings → adicionar KV namespace
+    com nome <code>VITRINE_KV</code>; e em Variables adicionar <code>VITRINE_ADMIN_TOKEN</code>
+    com uma senha sua. Depois é só preencher “Senha do servidor” acima e Salvar —
+    passa a valer para todos na hora, sem republicar.</li>
+  </ol>
+</section>
+
+</div>
+<aside class="editor-previa">
+  <h2>Prévia ao vivo</h2>
+  <iframe id="previa" title="Prévia da vitrine" src="/?previa=1"></iframe>
+  <p class="ajuda">Toque no botão redondo no canto da prévia para ver a janela das redes sociais.</p>
+</aside>
+</div>
+</div>
+</main>
+<footer>Melina &amp; Biel Achadinhos · <a href="/">Vitrine</a> · <a href="/privacidade.html">Política de Privacidade</a></footer>
+<script src="/assets/vitrine.js?v=1"></script>
+<script src="/assets/editor.js?v=1"></script>
+</body></html>
