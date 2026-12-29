@@ -290,7 +290,8 @@ async function detalheMomento(cand, debugOut) {
   const tituloPagina = meta(html, "og:title") || texto((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || "");
   const imagemPagina = meta(html, "og:image") || cand.imagem;
   const precos = precosNoTexto(texto(html));
-  const cupom = (texto(html).match(/cupom[:\s]+([A-Z0-9_-]{3,24})/i) || [])[1] || "";
+  let cupom = (texto(html).match(/cupom[:\s]+([A-Z0-9_-]{3,24})/i) || [])[1] || "";
+  if (/^(copiado|aplicado|disponivel|disponível|valido|válido|ativo|aqui|abaixo)$/i.test(cupom)) cupom = "";
   const achado = produtos.find((p) => lojaDoLink(p.link)) || extrairLojaHtml(html, cand.url, cand.titulo || tituloPagina, imagemPagina, "achadinhos-do-momento") || produtos[0];
   if (achado) {
     if (!achado.imagem) achado.imagem = abs(imagemPagina, cand.url);
