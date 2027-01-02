@@ -25,6 +25,7 @@ main h1,main h2{font-family:Fraunces,serif;font-size:30px;color:var(--roxo);marg
 .card{background:#fff;border-radius:22px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;box-shadow:0 8px 28px #5b1a6e14;transition:transform .18s,box-shadow .18s}
 .card:hover{transform:translateY(-5px);box-shadow:0 20px 44px #5b1a6e2b}
 .card img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:#f3e8f7}
+.card .sem-foto{width:100%;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;background:#f3e8f7;color:#8a6d9e;font-weight:700}
 .card .info{padding:14px 16px 6px;display:flex;flex-direction:column;gap:7px;flex:1}
 .card .cat{align-self:flex-start;background:#ffe3f0;color:#c2185b;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:4px 10px;border-radius:999px}
 .card h3{margin:0;font-size:15px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:41px}

@@ -36,6 +36,8 @@ if(imgs[0]){const img=document.createElement("img");img.src=imgs[0];img.alt=p.ti
 img.width=600;img.height=600;img.decoding="async";
 img.loading=indice<4?"eager":"lazy";if(indice<4)img.fetchPriority="high";
 card.appendChild(img);}
+else{const ph=document.createElement("div");ph.className="sem-foto";
+ph.textContent="Sem foto";card.appendChild(ph);}
 const info=document.createElement("div");info.className="info";
 const cat=document.createElement("span");cat.className="cat";cat.textContent=categoria(p);info.appendChild(cat);
 const h=document.createElement("h3");h.textContent=p.title;info.appendChild(h);
@@ -93,14 +95,11 @@ const r=await fetch(url+sep+"_="+Date.now(),{cache:"no-store",headers:{"Cache-Co
 if(!r.ok)throw new Error(r.status);
 const l=parseCSV(await r.text());if(!l.length)throw new Error("vazio");return l;}
 async function iniciar(){const cfg=window.MWMS_CONFIG||{};
-// Só o CSV do Drive (via proxy /produtos.csv). Sem fallback do Git:
-// se falhar, tenta de novo em vez de mostrar lista velha.
-// Fonte principal: CSV do Drive via proxy. Direto do Drive e CSV local
-// são só emergência, para a loja nunca ficar vazia.
+// Fonte principal: planilha de papelaria (Google Sheets) via proxy
+// same-origin /produtos.csv, sem cache. Sem fallback de lista velha:
+// se falhar, tenta de novo. O CSV do Drive segue só para RSS/bulk.
 const fontes=[new URLSearchParams(location.search).get("csv"),
-cfg.produtosCsvUrl||"/produtos.csv",
-"https://drive.usercontent.google.com/download?id=16xW6FxmOxgdeF9oW-LEPXMOTzZXebAgi&export=download",
-"/produtos-achadinhos.csv"].filter(Boolean);
+cfg.produtosCsvUrl||"/produtos.csv"].filter(Boolean);
 for(const fonte of fontes){if(TODOS.length)break;
 for(let tentativa=0;tentativa<2&&!TODOS.length;tentativa++){
 try{TODOS=await buscar(fonte);}catch(e){console.warn(fonte,e);
